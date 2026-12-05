@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT Ujian - Kuis Pertemuan 11 Analisis Prediktif-Klasifikasi | UBMG</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        ubmg: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            800: '#1e3a8a',
+                            900: '#172554',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== GLOBAL LOADING OVERLAY ==================== -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 sm:p-7 max-w-sm w-full shadow-2xl text-center">
+            <div class="w-11 h-11 border-4 border-ubmg-100 border-t-ubmg-700 rounded-full animate-spin mx-auto mb-4"></div>
+            <h3 id="loadingTitle" class="text-base sm:text-lg font-bold text-slate-900">Memproses...</h3>
+            <p id="loadingSubtitle" class="text-xs sm:text-sm text-slate-500 mt-1">Menghubungkan ke server Universitas Bina Mandiri</p>
+        </div>
+    </div>
+
+    <!-- ==================== CUSTOM MODAL DIALOG ==================== -->
+    <div id="customModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
+            <div class="flex items-start gap-3.5">
+                <div id="modalIcon" class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-amber-100 text-amber-700 font-bold text-lg">
+                    !
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 id="modalTitle" class="text-base sm:text-lg font-bold text-slate-900">Konfirmasi</h3>
+                    <p id="modalMessage" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">-</p>
+                </div>
+            </div>
+            <div id="modalStats" class="hidden mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1"></div>
+            <div class="mt-6 flex items-center justify-end gap-2.5">
+                <button id="modalCancelBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold transition">
+                    Batal
+                </button>
+                <button id="modalConfirmBtn" type="button" class="px-5 py-2.5 rounded-xl bg-ubmg-700 hover:bg-ubmg-800 text-white text-xs sm:text-sm font-semibold shadow transition">
+                    Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== HEADER GLOBAL ==================== -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <img src="https://ubmg.ac.id/storage/website/ubmgicon.png"
+                     alt="Logo Universitas Bina Mandiri"
+                     class="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-xl bg-slate-50 p-1.5 border border-slate-200 shrink-0"
+                     onerror="this.style.display='none'; document.getElementById('headerLogoFallback').classList.remove('hidden');">
+                <div id="headerLogoFallback" class="hidden w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-ubmg-800 text-white font-extrabold flex items-center justify-center text-sm shrink-0">
+                    UBMG
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Universitas Bina Mandiri</h1>
+                    <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">
+                        CBT Multi-Kelas & Multi-Mata Kuliah
+                    </p>
+                </div>
+            </div>
+
+            <!-- Kontrol saat ujian aktif -->
+            <div id="examHeaderBar" class="hidden items-center gap-2 sm:gap-4 shrink-0">
+                <div class="hidden md:block text-right">
+                    <p id="headerStudentInfo" class="text-xs font-bold text-slate-800">-</p>
+                    <p id="headerExamInfo" class="text-[11px] text-slate-500">-</p>
+                </div>
+                <div id="violationCounterPill" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+                    <span>Pindah Tab:</span>
+                    <span id="headerViolationCount">0</span>
+                </div>
+                <div id="timerPill" class="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-ubmg-50 border border-ubmg-200 text-ubmg-800 font-mono font-extrabold text-sm sm:text-base">
+                    <svg class="w-4 h-4 text-ubmg-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span id="timerText">20:00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== VIEW 1: LOGIN ==================== -->
+    <main id="loginView" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-xl bg-white rounded-3xl shadow-xl border border-slate-200/90 overflow-hidden fade-in">
+            <div class="bg-gradient-to-r from-ubmg-900 via-ubmg-800 to-blue-700 p-6 sm:p-7 text-white">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 bg-white rounded-2xl p-2 shadow-md flex items-center justify-center shrink-0">
+                        <img src="https://ubmg.ac.id/storage/website/ubmgicon.png"
+                             alt="Logo UBMG"
+                             class="w-full h-full object-contain"
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                        <span class="hidden text-ubmg-900 font-extrabold text-base">UBMG</span>
+                    </div>
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-blue-100 mb-1">
+                            Computer-Based Test
+                        </span>
+                        <h2 class="text-lg sm:text-xl font-bold leading-snug">Portal Login Ujian Mahasiswa</h2>
+                        <p class="text-xs sm:text-sm text-blue-100/90 mt-0.5">Sinkronisasi Otomatis Multi-Kelas & Mata Kuliah</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 sm:p-7 space-y-4">
+                <!-- Status Koneksi GAS -->
+                <div id="connectionBanner" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600">
+                    <span id="connectionStatusText">Memuat data peserta & mata kuliah...</span>
+                    <button type="button" id="refreshDataBtn" class="text-ubmg-700 font-semibold hover:underline shrink-0">
+                        Muat Ulang
+                    </button>
+                </div>
+
+                <!-- 1. Pilih Kelas -->
+                <div>
+                    <label for="classSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        1. Pilih Kelas <span class="text-red-500">*</span>
+                    </label>
+                    <select id="classSelect" class="w-full px-3.5 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-ubmg-600">
+                        <option value="">-- Memuat daftar kelas --</option>
+                    </select>
+                </div>
+
+                <!-- 2. Cari & Pilih Nama Mahasiswa -->
+                <div>
+                    <label for="studentSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        2. Cari & Pilih Nama Mahasiswa <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="studentSearchInput"
+                           placeholder="Ketik nama mahasiswa untuk memfilter..."
+                           autocomplete="off"
+                           class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-t-xl focus:outline-none focus:ring-2 focus:ring-ubmg-600 focus:bg-white">
+                    <select id="studentSelect" size="5"
+                            class="w-full px-3 py-1.5 text-sm bg-white border-x border-b border-slate-300 rounded-b-xl focus:outline-none focus:ring-2 focus:ring-ubmg-600">
+                        <option value="" disabled>-- Pilih kelas terlebih dahulu --</option>
+                    </select>
+                </div>
+
+                <!-- 3. Pilih Mata Kuliah / Subjek Ujian -->
+                <div>
+                    <label for="courseSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        3. Pilih Mata Kuliah / Subjek Ujian <span class="text-red-500">*</span>
+                    </label>
+                    <select id="courseSelect" class="w-full px-3.5 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-ubmg-600">
+                        <option value="">-- Pilih mata kuliah --</option>
+                    </select>
+
+                    <div id="coursePreviewCard" class="hidden mt-2.5 p-3.5 rounded-xl bg-ubmg-50 border border-ubmg-100 text-xs text-slate-700 space-y-1">
+                        <p id="previewJudul" class="font-bold text-ubmg-900 text-sm">-</p>
+                        <p class="text-slate-600">
+                            Alokasi Waktu: <strong id="previewDurasi">-</strong> menit •
+                            Jumlah Soal: <strong id="previewJumlahSoal">-</strong> butir
+                        </p>
+                    </div>
+                </div>
+
+                <div id="loginAlertBox" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700"></div>
+
+                <button type="button" id="startExamBtn"
+                        class="w-full py-3.5 px-5 rounded-xl bg-ubmg-700 hover:bg-ubmg-800 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-ubmg-700/20 transition flex items-center justify-center gap-2">
+                    <span>Mulai Ujian Sekarang</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== VIEW 2: HALAMAN UJIAN ==================== -->
+    <section id="examView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Soal & Opsi Jawaban -->
+            <div class="lg:col-span-8 space-y-4">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-7 fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span id="questionNumberBadge" class="px-3.5 py-1 rounded-xl bg-ubmg-700 text-white text-xs sm:text-sm font-bold">
+                                Soal 1 / 30
+                            </span>
+                            <span id="questionTypeBadge" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">
+                                Tipe Soal
+                            </span>
+                        </div>
+                        <span class="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                            Tersimpan Otomatis
+                        </span>
+                    </div>
+
+                    <div id="questionPrompt" class="text-base sm:text-lg font-semibold text-slate-800 leading-relaxed mb-6"></div>
+                    <div id="answerArea" class="space-y-3"></div>
+                </div>
+
+                <!-- Tombol Navigasi & Ragu-ragu -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-4 flex flex-wrap items-center justify-between gap-3">
+                    <button type="button" id="prevQuestionBtn"
+                            class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-xs sm:text-sm font-semibold transition">
+                        ← Sebelumnya
+                    </button>
+
+                    <button type="button" id="toggleDoubtBtn"
+                            class="px-4 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
+                        <input type="checkbox" id="doubtCheckInput" class="w-4 h-4 accent-amber-500 rounded pointer-events-none">
+                        <span>Ragu-ragu</span>
+                    </button>
+
+                    <button type="button" id="nextQuestionBtn"
+                            class="px-5 py-2.5 rounded-xl bg-ubmg-700 hover:bg-ubmg-800 text-white text-xs sm:text-sm font-semibold shadow transition">
+                        Selanjutnya →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Nomor Soal -->
+            <aside class="lg:col-span-4 lg:sticky lg:top-24">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5">
+                    <div class="flex items-center justify-between mb-3.5">
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900">Nomor Soal</h3>
+                        <span id="navProgressLabel" class="text-xs font-bold text-ubmg-700 bg-ubmg-50 px-2.5 py-1 rounded-lg">
+                            0 / 30 Dijawab
+                        </span>
+                    </div>
+
+                    <div id="questionGrid" class="grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2 mb-4"></div>
+
+                    <div class="border-t border-slate-100 pt-3.5 space-y-1.5 text-xs text-slate-600">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span>
+                            <span>Terjawab</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded bg-amber-400 inline-block"></span>
+                            <span>Ragu-ragu</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3.5 h-3.5 rounded bg-slate-200 inline-block"></span>
+                            <span>Belum dijawab</span>
+                        </div>
+                    </div>
+
+                    <button type="button" id="openSubmitModalBtn"
+                            class="mt-5 w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition">
+                        Kumpulkan Ujian
+                    </button>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <!-- ==================== VIEW 3: RINGKASAN HASIL ==================== -->
+    <section id="resultView" class="hidden flex-1 items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-slate-200/90 overflow-hidden fade-in">
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-600 p-6 sm:p-7 text-white text-center">
+                <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl font-extrabold">
+                    ✓
+                </div>
+                <h2 class="text-xl sm:text-2xl font-extrabold">Ujian Berhasil Dikumpulkan</h2>
+                <p id="resultAsesmenSubtitle" class="text-emerald-100 text-xs sm:text-sm mt-1">-</p>
+            </div>
+
+            <div class="p-6 sm:p-7 space-y-6">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Skor Objektif</span>
+                    <div id="resultScoreValue" class="text-5xl font-black text-ubmg-800 my-2">0</div>
+                    <p id="resultCorrectDetail" class="text-sm font-medium text-slate-600">Benar 0 dari 0 soal</p>
+                </div>
+
+                <div class="border border-slate-200 rounded-2xl divide-y divide-slate-100 text-xs sm:text-sm">
+                    <div class="flex justify-between gap-4 p-3.5">
+                        <span class="text-slate-500">Nama Mahasiswa</span>
+                        <span id="resultStudentName" class="font-bold text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-4 p-3.5">
+                        <span class="text-slate-500">Kelas</span>
+                        <span id="resultClassName" class="font-semibold text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-4 p-3.5">
+                        <span class="text-slate-500">Mata Kuliah</span>
+                        <span id="resultCourseName" class="font-semibold text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-4 p-3.5">
+                        <span class="text-slate-500">Durasi Pengerjaan</span>
+                        <span id="resultDuration" class="font-semibold text-slate-800 text-right">-</span>
+                    </div>
+                    <div class="flex justify-between gap-4 p-3.5">
+                        <span class="text-slate-500">Jumlah Pindah Tab</span>
+                        <span id="resultViolations" class="font-semibold text-slate-800 text-right">0</span>
+                    </div>
+                    <div class="flex justify-between gap-4 p-3.5">
+                        <span class="text-slate-500">Status Server</span>
+                        <span id="resultServerStatus" class="font-bold text-emerald-700 text-right">-</span>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button type="button" id="backToLoginBtn"
+                            class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold transition">
+                        Kembali ke Halaman Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SCRIPT APLIKASI ==================== -->
+    <script>
+        /**
+         * Masukkan URL Web App Google Apps Script (/exec) hasil Deploy terbaru.
+         * Jika masih berupa placeholder, aplikasi otomatis memakai data dummy lokal.
+         */
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbzwoIwueafFATV3SkPHG_5qshIGJOjZpV3-TXwjtkkGxKH41bcVO8ZzXcEgJ78_FCW1/exec";
+
+        const LOCAL_STORAGE_SESSION = "UBMG_CBT_MULTI_SESSION_V2";
+        const LOCAL_STORAGE_SUBMITTED = "UBMG_CBT_MULTI_SUBMITTED_V2";
+
+        // Data dummy cadangan (sinkron dengan struktur 3 sheet di Kode.gs)
+        const DUMMY_STUDENTS = [
+            { kelas: "BD-2", nama: "ISKA PRAMISHELLA IDRUS" },
+            { kelas: "BD-2", nama: "MAGFIRA NURUL HIDAYAH" },
+            { kelas: "BD-2", nama: "MOH NUR HAFIS ENTE" },
+            { kelas: "BD-2", nama: "NABIL IRSYAD ABAY" },
+            { kelas: "BD-2", nama: "NUR AFNI LANDJANI" },
+            { kelas: "BD-1", nama: "AHMAD FAUZAN" },
+            { kelas: "BD-1", nama: "AISYAH PUTRI RAHMADANI" },
+            { kelas: "BD-1", nama: "BUDI SANTOSO" },
+            { kelas: "SI-1", nama: "FADILAH KHAIRUNNISA" },
+            { kelas: "SI-1", nama: "HENDRAWAN YUSUF" }
+        ];
+
+        const DUMMY_COURSES = [
+            {
+                kodeUjian: "BA-P11",
+                mataKuliah: "Bisnis Analitik",
+                judulAsesmen: "Kuis Pertemuan 11 Analisis Prediktif-Klasifikasi",
+                kelasDiizinkan: ["BD-1", "BD-2"],
+                durasiMenit: 20
+            },
+            {
+                kodeUjian: "DM-P01",
+                mataKuliah: "Data Mining",
+                judulAsesmen: "Kuis Pengantar Data Mining",
+                kelasDiizinkan: ["BD-2", "SI-1"],
+                durasiMenit: 15
+            }
+        ];
+
+        // Bank soal lengkap per Kode_Ujian
+        const QUESTION_BANKS = {
+            "BA-P11": [
+                {
+                    id: 1,
+                    type: "checkbox",
+                    question: "Mana sajakah dari pertanyaan atau skenario bisnis berikut yang secara tepat diselesaikan menggunakan teknik klasifikasi? (Pilih semua yang sesuai)",
+                    options: [
+                        "Mengelompokkan ulasan aplikasi pelanggan menjadi sentimen positif, negatif, atau netral.",
+                        "Menghitung estimasi jumlah unit barang yang akan dibeli oleh seorang konsumen dalam satu bulan.",
+                        "Memprediksi apakah calon peminjam dana di platform fintech tergolong berisiko tinggi, sedang, atau rendah.",
+                        "Memperkirakan total nominal pendapatan penjualan e-commerce pada kuartal mendatang."
+                    ],
+                    correctAnswers: [0, 2]
+                },
+                {
+                    id: 2,
+                    type: "short_answer",
+                    question: "Sebuah model regresi logistik menghasilkan probabilitas sebesar 0,75 bahwa seorang pelanggan akan berhenti berlangganan. Jika manajemen menetapkan ambang batas (threshold) sebesar 0,50, maka sistem akan mengklasifikasikan pelanggan tersebut ke dalam kategori …",
+                    acceptedAnswers: ["churn", "berhenti berlangganan", "berhenti"]
+                },
+                {
+                    id: 3,
+                    type: "checkbox",
+                    question: "Manakah dari kasus bisnis berikut yang secara tepat mengilustrasikan penerapan klasifikasi multikelas (multiclass classification)? (Pilih semua yang sesuai)",
+                    options: [
+                        "Mengelompokkan tingkat kepuasan konsumen menjadi tidak puas, cukup puas, puas, atau sangat puas.",
+                        "Mengategorikan tiket keluhan pelanggan berdasarkan departemen tujuan: produk, pengiriman, pembayaran, atau layanan.",
+                        "Memprediksi apakah suatu transaksi kartu kredit tergolong transaksi normal atau mencurigakan.",
+                        "Memprediksi apakah seorang calon penerima email promosi akan membuka email atau tidak."
+                    ],
+                    correctAnswers: [0, 1]
+                },
+                {
+                    id: 4,
+                    type: "short_answer",
+                    question: "Atribut atau karakteristik data historis yang digunakan sebagai variabel masukan (input) untuk memprediksi label target dalam pemodelan klasifikasi disebut …",
+                    acceptedAnswers: ["fitur", "feature", "features", "variabel independen", "prediktor"]
+                },
+                {
+                    id: 5,
+                    type: "checkbox",
+                    question: "Sebuah bank digital menerapkan model klasifikasi untuk mendeteksi transaksi penipuan (positif = mencurigakan, negatif = normal). Jika evaluasi model menunjukkan angka False Negative (FN) yang tinggi, manakah dampak bisnis yang akan terjadi? (Pilih semua yang sesuai)",
+                    options: [
+                        "Risiko kerugian finansial bank meningkat akibat kejahatan transaksi yang tidak teridentifikasi.",
+                        "Sistem gagal mendeteksi transaksi yang sebenarnya mencurigakan sehingga lolos tanpa pemeriksaan.",
+                        "Banyak nasabah jujur yang mengeluh karena transaksinya ditolak secara salah oleh sistem.",
+                        "Biaya operasional untuk verifikasi manual membengkak karena banyaknya alarm palsu."
+                    ],
+                    correctAnswers: [0, 1]
+                },
+                {
+                    id: 6,
+                    type: "short_answer",
+                    question: "Kondisi di mana model klasifikasi terlalu mempelajari pola rinci dan noise pada data pelatihan sehingga gagal memprediksi data uji baru secara akurat disebut …",
+                    acceptedAnswers: ["overfitting", "overfit"]
+                },
+                {
+                    id: 7,
+                    type: "checkbox",
+                    question: "Manakah pernyataan yang secara tepat menggambarkan prinsip kerja algoritma Random Forest dalam klasifikasi? (Pilih semua yang sesuai)",
+                    options: [
+                        "Umumnya lebih stabil dan mampu menangkap pola kompleks dibanding penggunaan satu Decision Tree tunggal.",
+                        "Menggabungkan prediksi dari banyak Decision Tree untuk menghasilkan keputusan akhir melalui voting mayoritas.",
+                        "Mengasumsikan bahwa seluruh fitur masukan bersifat independen secara kondisional satu sama lain.",
+                        "Mengukur jarak Euclidean antar-data untuk menentukan kategori tanpa membuat struktur pohon keputusan."
+                    ],
+                    correctAnswers: [0, 1]
+                },
+                {
+                    id: 8,
+                    type: "short_answer",
+                    question: "Metrik evaluasi klasifikasi yang dihitung dengan membagi jumlah seluruh prediksi benar (baik positif maupun negatif) dengan total seluruh sampel data dinamakan …",
+                    acceptedAnswers: ["accuracy", "akurasi"]
+                },
+                {
+                    id: 9,
+                    type: "checkbox",
+                    question: "Mengapa nilai accuracy yang tinggi dapat memberikan gambaran yang menyesatkan pada evaluasi model klasifikasi dengan dataset yang mengalami ketidakseimbangan kelas (class imbalance)? (Pilih semua yang sesuai)",
+                    options: [
+                        "Ketidakseimbangan kelas membuat rumus perhitungan accuracy menghasilkan angka negatif.",
+                        "Metrik accuracy hanya dapat digunakan apabila model menggunakan algoritma Naive Bayes.",
+                        "Model yang secara asal memprediksi seluruh sampel ke dalam kelas mayoritas dapat memperoleh akurasi tinggi.",
+                        "Metrik accuracy tidak mampu mencerminkan kinerja model dalam mendeteksi kelas minoritas yang justru sangat penting."
+                    ],
+                    correctAnswers: [2, 3]
+                },
+                {
+                    id: 10,
+                    type: "short_answer",
+                    question: "Proses pembelajaran model klasifikasi dalam mengasosiasikan fitur masukan dengan kategori target tergolong dalam paradigma pembelajaran mesin berselia atau yang dikenal sebagai … learning.",
+                    acceptedAnswers: ["supervised", "supervised learning", "terawasi", "berselia"]
+                },
+                {
+                    id: 11,
+                    type: "checkbox",
+                    question: "DigitalMart menguji pemodelan prediksi churn pelanggan (positif = Churn, negatif = Tidak Churn). Jika pengujian menghasilkan status True Positive (TP), pernyataan manakah yang akurat? (Pilih semua yang sesuai)",
+                    options: [
+                        "Sistem secara salah menandai pelanggan aktif sebagai pelanggan yang akan berhenti.",
+                        "Model memprediksi pelanggan akan churn, dan kenyataannya pelanggan tersebut memang churn.",
+                        "Pelanggan yang sebenarnya tetap berlangganan diprediksi tetap berlangganan oleh sistem.",
+                        "Perusahaan berhasil mengidentifikasi pelanggan berisiko sehingga dapat diberikan program retensi."
+                    ],
+                    correctAnswers: [1, 3]
+                },
+                {
+                    id: 12,
+                    type: "short_answer",
+                    question: "Algoritma klasifikasi dasar yang memprediksi kategori suatu objek baru berdasarkan kelompok terbanyak dari K data terdekat di sekitarnya dinamakan …",
+                    acceptedAnswers: ["knn", "k-nn", "k-nearest neighbor", "k-nearest neighbors", "k nearest neighbor", "k nearest neighbors"]
+                },
+                {
+                    id: 13,
+                    type: "checkbox",
+                    question: "Manakah dari kombinasi pernyataan berikut yang membedakan klasifikasi (Pertemuan 11) dan analisis preskriptif (Pertemuan 12)? (Pilih semua yang sesuai)",
+                    options: [
+                        "Klasifikasi memperkirakan kategori yang mungkin dialami objek, sedangkan analisis preskriptif merekomendasikan tindakan terbaik yang harus diambil.",
+                        "Klasifikasi bertujuan mendiagnosis penyebab historis penurunan omzet, sedangkan preskriptif membuat kategori pelanggan baru.",
+                        "Klasifikasi mengidentifikasi pelanggan berisiko churn, sementara analisis preskriptif menentukan besaran insentif retensi yang optimal.",
+                        "Analisis preskriptif memprediksi variabel angka kontinu, sedangkan klasifikasi adalah analisis tanpa data historis."
+                    ],
+                    correctAnswers: [0, 2]
+                },
+                {
+                    id: 14,
+                    type: "short_answer",
+                    question: "Tabel yang membandingkan kombinasi hasil prediksi model klasifikasi biner dengan kenyataan aktual data dinamakan … Matrix.",
+                    acceptedAnswers: ["confusion", "confusion matrix", "matriks konfusi", "konfusi"]
+                },
+                {
+                    id: 15,
+                    type: "checkbox",
+                    question: "Sebuah marketplace ingin mengklasifikasikan komentar pembeli menjadi sentimen positif, negatif, atau netral. Manakah penentuan komponen pemodelan yang benar? (Pilih semua yang sesuai)",
+                    options: [
+                        "Panjang karakter teks komentar merupakan satu-satunya label yang diprediksi oleh algoritma.",
+                        "Kemunculan kata atau pola frasa dalam isi komentar berfungsi sebagai fitur masukan.",
+                        "Riwayat pendapatan total bulanan marketplace berfungsi sebagai variabel label.",
+                        "Kategori sentimen (positif, negatif, netral) berfungsi sebagai label target prediksi."
+                    ],
+                    correctAnswers: [1, 3]
+                },
+                {
+                    id: 16,
+                    type: "short_answer",
+                    question: "Algoritma Naive Bayes bekerja berdasarkan teorema probabilitas Bayes dengan mengasumsikan bahwa setiap fitur masukan bersifat … secara kondisional satu sama lain.",
+                    acceptedAnswers: ["independen", "independent", "bebas", "saling bebas"]
+                },
+                {
+                    id: 17,
+                    type: "checkbox",
+                    question: "Jika model klasifikasi churn pelanggan di DigitalMart menghasilkan angka False Positive (FP) yang sangat tinggi, apakah konsekuensi langsung bagi bisnis? (Pilih semua yang sesuai)",
+                    options: [
+                        "Perusahaan kehilangan banyak pelanggan berisiko karena gagal terdeteksi oleh sistem.",
+                        "Terjadi pemborosan biaya operasional retensi akibat penargetan penawaran yang tidak efisien.",
+                        "Model secara otomatis berhenti melakukan prediksi karena data pelatihan tidak valid.",
+                        "Perusahaan membuang anggaran promosi untuk beriklan/memberi diskon kepada pelanggan yang sebenarnya loyal."
+                    ],
+                    correctAnswers: [1, 3]
+                },
+                {
+                    id: 18,
+                    type: "short_answer",
+                    question: "Metrik evaluasi yang dihitung untuk menjawab pertanyaan 'Dari seluruh kasus positif yang benar-benar terjadi di lapangan, berapa banyak yang berhasil dideteksi oleh model?' dinamakan …",
+                    acceptedAnswers: ["recall", "sensitivity", "sensitivitas", "true positive rate", "tpr"]
+                },
+                {
+                    id: 19,
+                    type: "checkbox",
+                    question: "Manakah alasan utama pentingnya membagi dataset menjadi training data dan testing data dalam proses pemodelan klasifikasi? (Pilih semua yang sesuai)",
+                    options: [
+                        "Pembagian data menjamin bahwa nilai akurasi model selalu mencapai tingkat sempurna 100%.",
+                        "Testing data berfungsi menggantikan variabel fitur yang hilang dari dataset mentah.",
+                        "Testing data digunakan untuk menguji secara objektif kemampuan generalisasi model pada data baru.",
+                        "Training data digunakan agar algoritma dapat mempelajari pola hubungan antara fitur dan label."
+                    ],
+                    correctAnswers: [2, 3]
+                },
+                {
+                    id: 20,
+                    type: "short_answer",
+                    question: "Pada klasifikasi biner, penggunaan nilai numerik 0 dan 1 berfungsi sebagai representasi … kategori, bukan nilai yang menunjukkan besaran kuantitatif.",
+                    acceptedAnswers: ["label", "kelas", "class", "target"]
+                },
+                {
+                    id: 21,
+                    type: "checkbox",
+                    question: "Manakah dari pernyataan berikut yang menggambarkan karakteristik utama algoritma Decision Tree (Pohon Keputusan)? (Pilih semua yang sesuai)",
+                    options: [
+                        "Sangat mengandalkan perhitungan persamaan garis lurus linier untuk memprediksi angka nilai penjualan.",
+                        "Tidak akan pernah mengalami masalah overfitting meskipun pohon dibangun hingga kedalaman tak terbatas.",
+                        "Proses klasifikasi dimulai dari titik awal (root node) hingga berakhir pada titik keputusan akhir (leaf node).",
+                        "Hasil keputusannya disajikan dalam bentuk struktur hierarki berupa cabang aturan yang mudah divisualisasikan."
+                    ],
+                    correctAnswers: [2, 3]
+                },
+                {
+                    id: 22,
+                    type: "short_answer",
+                    question: "Ranah analitik bisnis yang berfokus menjawab pertanyaan 'Apa yang mungkin terjadi di masa depan?' dengan mengestimasi kategori atau kondisi suatu objek dinamakan analitik …",
+                    acceptedAnswers: ["prediktif", "predictive", "predictive analytics", "analitik prediktif"]
+                },
+                {
+                    id: 23,
+                    type: "checkbox",
+                    question: "Mengapa model klasifikasi churn DigitalMart yang dibentuk dari data tahun lalu bisa menjadi tidak akurat saat digunakan pada masa sekarang? (Pilih semua yang sesuai)",
+                    options: [
+                        "Terjadi pergeseran tren atau perubahan pola perilaku transaksi konsumen seiring berjalannya waktu.",
+                        "Nilai akurasi model klasifikasi secara statistik akan terdistorsi akibat pergerakan inflasi ekonomi.",
+                        "Algoritma klasifikasi secara otomatis menghapus seluruh fitur data setelah melewati batas waktu tertentu.",
+                        "Adanya strategi promosi atau perubahan kebijakan layanan baru dari kompetitor bisnis."
+                    ],
+                    correctAnswers: [0, 3]
+                },
+                {
+                    id: 24,
+                    type: "short_answer",
+                    question: "Metrik evaluasi klasifikasi yang mengukur tingkat presisi prediksi positif model dengan membagi True Positive (TP) dengan total seluruh prediksi positif (TP + FP) disebut …",
+                    acceptedAnswers: ["precision", "presisi"]
+                },
+                {
+                    id: 25,
+                    type: "checkbox",
+                    question: "Manakah di antara pernyataan berikut yang merupakan miskonsepsi (pemahaman yang keliru) dalam analitik klasifikasi? (Pilih semua yang sesuai)",
+                    options: [
+                        "Hasil prediksi dari pemodelan klasifikasi merupakan estimasi probabilitas berbasis data historis, bukan kepastian mutlak.",
+                        "Model klasifikasi dengan nilai accuracy paling tinggi selalu merupakan model terbaik dalam semua situasi bisnis.",
+                        "Klasifikasi bertujuan memprediksi kategori target, sedangkan regresi bertujuan memprediksi angka numerik.",
+                        "Logistic Regression digunakan khusus untuk memprediksi angka kuantitatif kontinu seperti omzet bisnis."
+                    ],
+                    correctAnswers: [1, 3]
+                },
+                {
+                    id: 26,
+                    type: "short_answer",
+                    question: "Apabila sebuah toko online ingin memprediksi kelompok kategori barang belanjaan pembeli menjadi empat pilihan yaitu elektronik, fashion, makanan, atau kecantikan, maka jenis klasifikasi yang diterapkan adalah klasifikasi …",
+                    acceptedAnswers: ["multikelas", "multiclass", "multi-kelas", "multi-class", "multi kelas", "multi class"]
+                },
+                {
+                    id: 27,
+                    type: "checkbox",
+                    question: "Sebuah perusahaan fintech ingin membangun model klasifikasi untuk menentukan kelayakan pengajuan pinjaman (Disetujui / Tidak Disetujui). Atribut mana sajakah yang tepat dijadikan sebagai fitur (variabel input)? (Pilih semua yang sesuai)",
+                    options: [
+                        "Status keputusan persetujuan kredit dari aplikasi pinjaman yang baru masuk dan sedang diprediksi.",
+                        "Riwayat skor kredit pemohon.",
+                        "Rasio utang terhadap pendapatan pemohon (debt-to-income ratio).",
+                        "Jumlah keterlambatan pembayaran pada riwayat pinjaman sebelumnya."
+                    ],
+                    correctAnswers: [1, 2, 3]
+                },
+                {
+                    id: 28,
+                    type: "short_answer",
+                    question: "Dalam alur proses klasifikasi, tabel Confusion Matrix menyajikan perbandingan antara hasil prediksi model dengan kondisi kenyataan yang bersifat …",
+                    acceptedAnswers: ["aktual", "actual", "nyata", "sebenarnya"]
+                },
+                {
+                    id: 29,
+                    type: "checkbox",
+                    question: "Manakah dari kegiatan berikut yang tergolong dalam tahap persiapan data (data preparation) sebelum melatih model klasifikasi? (Pilih semua yang sesuai)",
+                    options: [
+                        "Menerapkan intervensi strategi diskon promosi retensi kepada pelanggan.",
+                        "Menghitung nilai Precision dan Recall pada Confusion Matrix.",
+                        "Menghapus baris data duplikat dan memperbaiki kesalahan pencatatan input.",
+                        "Menangani nilai data yang hilang (missing values) dan menyesuaikan format variabel."
+                    ],
+                    correctAnswers: [2, 3]
+                },
+                {
+                    id: 30,
+                    type: "short_answer",
+                    question: "Perbedaan mendasar antara regresi dan klasifikasi terletak pada bentuk keluaran prediksinya, di mana regresi memprediksi nilai numerik sedangkan klasifikasi memprediksi …",
+                    acceptedAnswers: ["kategori", "kelas", "class", "label", "diskrit"]
+                }
+            ],
+            "DM-P01": [
+                {
+                    id: 1,
+                    type: "single_choice",
+                    question: "Tahap pertama dalam siklus CRISP-DM pada proyek Data Mining adalah …",
+                    options: [
+                        "Business Understanding",
+                        "Data Preparation",
+                        "Modeling",
+                        "Evaluation"
+                    ],
+                    correctAnswers: [0]
+                },
+                {
+                    id: 2,
+                    type: "checkbox",
+                    question: "Manakah algoritma berikut yang termasuk dalam kategori clustering? (Pilih semua yang sesuai)",
+                    options: [
+                        "K-Means",
+                        "DBSCAN",
+                        "Linear Regression",
+                        "Hierarchical Clustering"
+                    ],
+                    correctAnswers: [0, 1, 3]
+                },
+                {
+                    id: 3,
+                    type: "short_answer",
+                    question: "Teknik menemukan pola keterkaitan antar-item dalam transaksi keranjang belanja disebut Association … Mining.",
+                    acceptedAnswers: ["rule", "rules", "aturan"]
+                }
+            ]
+        };
+
+        // Bank soal default jika mata kuliah baru ditambahkan lewat Spreadsheet tanpa kode khusus
+        const DEFAULT_QUESTION_BANK = QUESTION_BANKS["BA-P11"];
+
+        function resolveQuestionBank(kodeUjian) {
+            if (kodeUjian && Array.isArray(QUESTION_BANKS[kodeUjian]) && QUESTION_BANKS[kodeUjian].length > 0) {
+                return QUESTION_BANKS[kodeUjian];
+            }
+            return DEFAULT_QUESTION_BANK;
+        }
+
+        function normalizeCourseItem(item, idx) {
+            if (typeof item === "string") {
+                const nama = item.trim();
+                const isBa = nama.toLowerCase().includes("bisnis analitik");
+                return {
+                    kodeUjian: isBa ? "BA-P11" : `MK-${idx + 1}`,
+                    mataKuliah: nama,
+                    judulAsesmen: isBa ? "Kuis Pertemuan 11 Analisis Prediktif-Klasifikasi" : `Asesmen ${nama}`,
+                    kelasDiizinkan: ["ALL"],
+                    durasiMenit: 20
+                };
+            }
+
+            const nama = String(item.mataKuliah || item.nama || `Mata Kuliah ${idx + 1}`).trim();
+            const kodeDefault = nama.toLowerCase().includes("bisnis analitik") ? "BA-P11" : `MK-${idx + 1}`;
+            const rawKelas = item.kelasDiizinkan || item.kelas || "ALL";
+            const kelasArr = Array.isArray(rawKelas)
+                ? rawKelas.map(k => String(k).trim()).filter(Boolean)
+                : String(rawKelas).split(",").map(k => k.trim()).filter(Boolean);
+
+            return {
+                kodeUjian: String(item.kodeUjian || kodeDefault).trim(),
+                mataKuliah: nama,
+                judulAsesmen: String(item.judulAsesmen || `Asesmen ${nama}`).trim(),
+                kelasDiizinkan: kelasArr.length > 0 ? kelasArr : ["ALL"],
+                durasiMenit: Number(item.durasiMenit || item.waktu) || 20
+            };
+        }
+
+        function normalizeStudentItem(item, fallbackClasses = []) {
+            if (typeof item === "string") {
+                return {
+                    kelas: fallbackClasses[0] || "BD-2",
+                    nama: item.trim()
+                };
+            }
+            return {
+                kelas: String(item.kelas || fallbackClasses[0] || "BD-2").trim(),
+                nama: String(item.nama || item.namaMahasiswa || "").trim()
+            };
+        }
+
+        // State aplikasi
+        let studentsData = [];
+        let coursesData = [];
+        let serverSubmittedList = [];
+        let timerId = null;
+        let modalConfirmCallback = null;
+
+        let sessionState = {
+            active: false,
+            kelas: "",
+            namaMahasiswa: "",
+            kodeUjian: "",
+            mataKuliah: "",
+            judulAsesmen: "",
+            durasiMenit: 20,
+            remainingSeconds: 1200,
+            currentIndex: 0,
+            questions: [],
+            answers: {},
+            doubts: {},
+            tabViolations: 0
+        };
+
+        // Helper loading & modal
+        function showLoading(title, subtitle) {
+            document.getElementById("loadingTitle").textContent = title || "Memuat...";
+            document.getElementById("loadingSubtitle").textContent = subtitle || "Mohon tunggu sebentar";
+            document.getElementById("loadingOverlay").classList.remove("hidden");
+            document.getElementById("loadingOverlay").classList.add("flex");
+        }
+
+        function hideLoading() {
+            document.getElementById("loadingOverlay").classList.add("hidden");
+            document.getElementById("loadingOverlay").classList.remove("flex");
+        }
+
+        function openModal({ title, message, statsHtml = "", confirmText = "Ya, Lanjutkan", cancelText = "Batal", hideCancel = false, onConfirm = null }) {
+            document.getElementById("modalTitle").textContent = title;
+            document.getElementById("modalMessage").textContent = message;
+            document.getElementById("modalConfirmBtn").textContent = confirmText;
+
+            const cancelBtn = document.getElementById("modalCancelBtn");
+            cancelBtn.textContent = cancelText;
+            cancelBtn.classList.toggle("hidden", hideCancel);
+
+            const statsEl = document.getElementById("modalStats");
+            if (statsHtml) {
+                statsEl.innerHTML = statsHtml;
+                statsEl.classList.remove("hidden");
+            } else {
+                statsEl.innerHTML = "";
+                statsEl.classList.add("hidden");
+            }
+
+            modalConfirmCallback = onConfirm;
+            const modal = document.getElementById("customModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeModal() {
+            const modal = document.getElementById("customModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            modalConfirmCallback = null;
+        }
+
+        document.getElementById("modalCancelBtn").addEventListener("click", closeModal);
+        document.getElementById("modalConfirmBtn").addEventListener("click", () => {
+            const cb = modalConfirmCallback;
+            closeModal();
+            if (typeof cb === "function") cb();
+        });
+
+        // Normalisasi & penilaian
+        function normalizeText(value) {
+            if (typeof value !== "string") return "";
+            return value
+                .toLowerCase()
+                .trim()
+                .replace(/\s+/g, " ")
+                .replace(/[.,\/#!$%\^&\*;:{}=\_`~()?"']/g, "");
+        }
+
+        function isAnswerCorrect(question, userAns) {
+            if (question.type === "single_choice") {
+                return userAns !== undefined && userAns !== null && Number(userAns) === question.correctAnswers[0];
+            }
+            if (question.type === "checkbox") {
+                if (!Array.isArray(userAns) || userAns.length === 0) return false;
+                const a = [...userAns].map(Number).sort((x, y) => x - y);
+                const b = [...question.correctAnswers].map(Number).sort((x, y) => x - y);
+                return JSON.stringify(a) === JSON.stringify(b);
+            }
+            if (question.type === "short_answer") {
+                const clean = normalizeText(userAns);
+                if (!clean) return false;
+                return question.acceptedAnswers.some(key => normalizeText(key) === clean);
+            }
+            return false;
+        }
+
+        function isQuestionAnswered(question) {
+            const ans = sessionState.answers[question.id];
+            if (question.type === "single_choice") return ans !== undefined && ans !== null;
+            if (question.type === "checkbox") return Array.isArray(ans) && ans.length > 0;
+            if (question.type === "short_answer") return typeof ans === "string" && ans.trim().length > 0;
+            return false;
+        }
+
+        // Ambil data awal dari GAS (GET) atau fallback dummy
+        async function fetchBackendData() {
+            const bannerText = document.getElementById("connectionStatusText");
+
+            if (!GAS_URL || GAS_URL === "MASUKKAN_URL_WEB_APP_GAS_DI_SINI") {
+                studentsData = DUMMY_STUDENTS;
+                coursesData = DUMMY_COURSES;
+                serverSubmittedList = [];
+                bannerText.textContent = "Mode Dummy Lokal Aktif (GAS_URL belum diisi)";
+                populateClasses();
+                return;
+            }
+
+            showLoading("Mengambil Data Ujian", "Memuat daftar kelas, mahasiswa, dan mata kuliah...");
+            try {
+                const response = await fetch(GAS_URL, { method: "GET" });
+                const data = await response.json();
+
+                if (data.status && data.status !== "success") {
+                    throw new Error(data.message || "Respons server tidak valid");
+                }
+
+                const rawClasses = Array.isArray(data.daftarKelas)
+                    ? data.daftarKelas.map(k => String(k).trim()).filter(Boolean)
+                    : (Array.isArray(data.classes) ? data.classes.map(k => String(k).trim()).filter(Boolean) : []);
+
+                const rawStudents = Array.isArray(data.mahasiswaDetail) && data.mahasiswaDetail.length > 0
+                    ? data.mahasiswaDetail
+                    : (Array.isArray(data.students) ? data.students : []);
+
+                const rawCourses = Array.isArray(data.matkulDetail) && data.matkulDetail.length > 0
+                    ? data.matkulDetail
+                    : (Array.isArray(data.courses) ? data.courses : []);
+
+                const parsedStudents = rawStudents
+                    .map(s => normalizeStudentItem(s, rawClasses))
+                    .filter(s => s.nama !== "");
+
+                const parsedCourses = rawCourses
+                    .map((c, idx) => normalizeCourseItem(c, idx))
+                    .filter(c => c.mataKuliah !== "");
+
+                studentsData = parsedStudents.length > 0 ? parsedStudents : DUMMY_STUDENTS;
+                coursesData = parsedCourses.length > 0 ? parsedCourses : DUMMY_COURSES;
+
+                const rawSubmitted = Array.isArray(data.submitted)
+                    ? data.submitted
+                    : (Array.isArray(data.sudahUjian) ? data.sudahUjian : []);
+
+                serverSubmittedList = rawSubmitted.map(item => ({
+                    kelas: String(item.kelas || "").trim(),
+                    namaMahasiswa: String(item.namaMahasiswa || item.nama || "").trim(),
+                    kodeUjian: String(item.kodeUjian || item.matkul || "").trim()
+                }));
+
+                bannerText.textContent = `Terhubung • ${studentsData.length} mahasiswa & ${coursesData.length} mata kuliah`;
+                populateClasses();
+            } catch (error) {
+                console.error("Gagal GET:", error);
+                studentsData = DUMMY_STUDENTS;
+                coursesData = DUMMY_COURSES;
+                serverSubmittedList = [];
+                bannerText.textContent = "Gagal koneksi server, menggunakan data dummy cadangan";
+                populateClasses();
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function populateClasses() {
+            const classSelect = document.getElementById("classSelect");
+            const uniqueClasses = [...new Set(studentsData.map(s => String(s.kelas || "").trim()).filter(Boolean))].sort();
+
+            classSelect.innerHTML = `<option value="">-- Pilih Kelas --</option>`;
+            uniqueClasses.forEach(kelas => {
+                const opt = document.createElement("option");
+                opt.value = kelas;
+                opt.textContent = kelas;
+                classSelect.appendChild(opt);
+            });
+
+            if (uniqueClasses.length > 0) {
+                classSelect.value = uniqueClasses.includes("BD-2") ? "BD-2" : uniqueClasses[0];
+            }
+
+            renderStudentOptions();
+            renderCourseOptions();
+        }
+
+        function renderStudentOptions() {
+            const selectedClass = document.getElementById("classSelect").value;
+            const query = document.getElementById("studentSearchInput").value.toLowerCase().trim();
+            const studentSelect = document.getElementById("studentSelect");
+
+            studentSelect.innerHTML = "";
+            if (!selectedClass) {
+                studentSelect.innerHTML = `<option value="" disabled>-- Pilih kelas terlebih dahulu --</option>`;
+                return;
+            }
+
+            const matches = studentsData.filter(s =>
+                String(s.kelas).trim() === selectedClass &&
+                String(s.nama).toLowerCase().includes(query)
+            );
+
+            if (matches.length === 0) {
+                studentSelect.innerHTML = `<option value="" disabled>Tidak ada nama yang cocok di kelas ${selectedClass}</option>`;
+                return;
+            }
+
+            matches.forEach(s => {
+                const opt = document.createElement("option");
+                opt.value = s.nama;
+                opt.textContent = s.nama;
+                opt.className = "py-1.5 px-2 rounded cursor-pointer";
+                studentSelect.appendChild(opt);
+            });
+        }
+
+        function renderCourseOptions() {
+            const selectedClass = document.getElementById("classSelect").value;
+            const courseSelect = document.getElementById("courseSelect");
+            const previewCard = document.getElementById("coursePreviewCard");
+
+            courseSelect.innerHTML = `<option value="">-- Pilih Mata Kuliah / Subjek Ujian --</option>`;
+            previewCard.classList.add("hidden");
+
+            if (!selectedClass) return;
+
+            const filteredCourses = coursesData.filter(c => {
+                const allowed = Array.isArray(c.kelasDiizinkan)
+                    ? c.kelasDiizinkan.map(k => k.toLowerCase())
+                    : String(c.kelasDiizinkan || "ALL").split(",").map(x => x.trim().toLowerCase());
+                return (
+                    allowed.includes("all") ||
+                    allowed.includes("semua") ||
+                    allowed.includes(selectedClass.toLowerCase())
+                );
+            });
+
+            filteredCourses.forEach(c => {
+                const opt = document.createElement("option");
+                opt.value = c.kodeUjian;
+                opt.textContent = `${c.mataKuliah} — ${c.judulAsesmen}`;
+                courseSelect.appendChild(opt);
+            });
+
+            if (filteredCourses.length === 1) {
+                courseSelect.value = filteredCourses[0].kodeUjian;
+                updateCoursePreview();
+            }
+        }
+
+        function updateCoursePreview() {
+            const kode = document.getElementById("courseSelect").value;
+            const card = document.getElementById("coursePreviewCard");
+            const course = coursesData.find(c => c.kodeUjian === kode);
+            const bank = resolveQuestionBank(kode);
+
+            if (!course) {
+                card.classList.add("hidden");
+                return;
+            }
+
+            document.getElementById("previewJudul").textContent = course.judulAsesmen || course.mataKuliah;
+            document.getElementById("previewDurasi").textContent = Number(course.durasiMenit) || 20;
+            document.getElementById("previewJumlahSoal").textContent = bank.length;
+            card.classList.remove("hidden");
+        }
+
+        function showLoginAlert(msg) {
+            const box = document.getElementById("loginAlertBox");
+            box.textContent = msg;
+            box.classList.remove("hidden");
+        }
+
+        function hideLoginAlert() {
+            const box = document.getElementById("loginAlertBox");
+            box.textContent = "";
+            box.classList.add("hidden");
+        }
+
+        function hasAlreadySubmitted(kelas, namaMahasiswa, kodeUjian) {
+            const localList = JSON.parse(localStorage.getItem(LOCAL_STORAGE_SUBMITTED) || "[]");
+            const inLocal = localList.some(item =>
+                String(item.kelas).toLowerCase() === String(kelas).toLowerCase() &&
+                String(item.namaMahasiswa).toLowerCase() === String(namaMahasiswa).toLowerCase() &&
+                String(item.kodeUjian).toLowerCase() === String(kodeUjian).toLowerCase()
+            );
+            const inServer = serverSubmittedList.some(item =>
+                String(item.kelas).toLowerCase() === String(kelas).toLowerCase() &&
+                String(item.namaMahasiswa).toLowerCase() === String(namaMahasiswa).toLowerCase() &&
+                String(item.kodeUjian).toLowerCase() === String(kodeUjian).toLowerCase()
+            );
+            return inLocal || inServer;
+        }
+
+        function startExamSession() {
+            hideLoginAlert();
+            const kelas = document.getElementById("classSelect").value;
+            const namaMahasiswa = document.getElementById("studentSelect").value;
+            const kodeUjian = document.getElementById("courseSelect").value;
+
+            if (!kelas || !namaMahasiswa || !kodeUjian) {
+                showLoginAlert("Silakan pilih Kelas, Nama Mahasiswa, dan Mata Kuliah terlebih dahulu.");
+                return;
+            }
+
+            const course = coursesData.find(c => c.kodeUjian === kodeUjian);
+            const bank = resolveQuestionBank(kodeUjian);
+
+            if (!course || !Array.isArray(bank) || bank.length === 0) {
+                showLoginAlert(`Paket soal untuk mata kuliah/kode "${kodeUjian}" belum tersedia.`);
+                return;
+            }
+
+            if (hasAlreadySubmitted(kelas, namaMahasiswa, kodeUjian)) {
+                showLoginAlert(`"${namaMahasiswa}" (${kelas}) sudah mengumpulkan ujian untuk ${course.mataKuliah} (${course.judulAsesmen}) dan tidak dapat mengulang.`);
+                return;
+            }
+
+            // Acak urutan soal (Fisher-Yates)
+            const shuffledQuestions = [...bank];
+            for (let i = shuffledQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffledQuestions[i], shuffledQuestions[j]] = [shuffledQuestions[j], shuffledQuestions[i]];
+            }
+
+            const durasiMenit = Number(course.durasiMenit) || 20;
+
+            sessionState = {
+                active: true,
+                kelas,
+                namaMahasiswa,
+                kodeUjian,
+                mataKuliah: course.mataKuliah,
+                judulAsesmen: course.judulAsesmen || course.mataKuliah,
+                durasiMenit,
+                remainingSeconds: durasiMenit * 60,
+                currentIndex: 0,
+                questions: shuffledQuestions,
+                answers: {},
+                doubts: {},
+                tabViolations: 0
+            };
+
+            saveSessionState();
+            launchExamView();
+        }
+
+        function saveSessionState() {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_SESSION, JSON.stringify(sessionState));
+            } catch (err) {
+                console.error("Gagal menyimpan ke localStorage:", err);
+            }
+        }
+
+        function restoreSessionState() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_SESSION);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.active && Array.isArray(parsed.questions) && parsed.questions.length > 0 && parsed.remainingSeconds > 0) {
+                    sessionState = parsed;
+                    launchExamView();
+                    return true;
+                }
+            } catch (err) {
+                localStorage.removeItem(LOCAL_STORAGE_SESSION);
+            }
+            return false;
+        }
+
+        function launchExamView() {
+            document.getElementById("loginView").classList.add("hidden");
+            document.getElementById("resultView").classList.add("hidden");
+            document.getElementById("resultView").classList.remove("flex");
+            document.getElementById("examView").classList.remove("hidden");
+            document.getElementById("examHeaderBar").classList.remove("hidden");
+            document.getElementById("examHeaderBar").classList.add("flex");
+
+            document.getElementById("headerSubtitle").textContent = `${sessionState.judulAsesmen} • Kelas ${sessionState.kelas}`;
+            document.getElementById("headerStudentInfo").textContent = `${sessionState.namaMahasiswa} (${sessionState.kelas})`;
+            document.getElementById("headerExamInfo").textContent = sessionState.mataKuliah;
+
+            renderViolationBadge();
+            renderQuestionGrid();
+            renderActiveQuestion();
+            startTimer();
+
+            document.removeEventListener("visibilitychange", handleTabVisibility);
+            document.addEventListener("visibilitychange", handleTabVisibility);
+        }
+
+        function renderActiveQuestion() {
+            const q = sessionState.questions[sessionState.currentIndex];
+            const total = sessionState.questions.length;
+
+            document.getElementById("questionNumberBadge").textContent = `Soal ${sessionState.currentIndex + 1} / ${total}`;
+
+            const typeTextMap = {
+                single_choice: "Pilihan Ganda Tunggal",
+                checkbox: "Pilihan Ganda Kompleks",
+                short_answer: "Isian Singkat"
+            };
+            document.getElementById("questionTypeBadge").textContent = typeTextMap[q.type] || "Soal Objektif";
+            document.getElementById("questionPrompt").textContent = q.question;
+            document.getElementById("doubtCheckInput").checked = Boolean(sessionState.doubts[q.id]);
+
+            document.getElementById("prevQuestionBtn").disabled = sessionState.currentIndex === 0;
+            const nextBtn = document.getElementById("nextQuestionBtn");
+            if (sessionState.currentIndex === total - 1) {
+                nextBtn.textContent = "Selesai & Kumpul ✓";
+                nextBtn.onclick = confirmSubmitExam;
+            } else {
+                nextBtn.textContent = "Selanjutnya →";
+                nextBtn.onclick = () => changeQuestion(1);
+            }
+
+            const answerArea = document.getElementById("answerArea");
+            answerArea.innerHTML = "";
+
+            if (q.type === "single_choice") {
+                const currentVal = sessionState.answers[q.id];
+                q.options.forEach((optText, idx) => {
+                    const checked = currentVal === idx;
+                    const row = document.createElement("label");
+                    row.className = `flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer transition ${
+                        checked ? "bg-ubmg-50 border-ubmg-600 text-slate-900" : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700"
+                    }`;
+                    row.innerHTML = `
+                        <input type="radio" name="q_single_${q.id}" class="mt-1 w-4 h-4 accent-ubmg-700" ${checked ? "checked" : ""}>
+                        <span class="text-sm sm:text-base leading-snug">${optText}</span>
+                    `;
+                    row.querySelector("input").addEventListener("change", () => {
+                        sessionState.answers[q.id] = idx;
+                        saveSessionState();
+                        renderActiveQuestion();
+                        renderQuestionGrid();
+                    });
+                    answerArea.appendChild(row);
+                });
+            } else if (q.type === "checkbox") {
+                const selectedList = Array.isArray(sessionState.answers[q.id]) ? sessionState.answers[q.id] : [];
+                q.options.forEach((optText, idx) => {
+                    const checked = selectedList.includes(idx);
+                    const row = document.createElement("label");
+                    row.className = `flex items-start gap-3.5 p-4 rounded-2xl border cursor-pointer transition ${
+                        checked ? "bg-ubmg-50 border-ubmg-600 text-slate-900" : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700"
+                    }`;
+                    row.innerHTML = `
+                        <input type="checkbox" class="mt-1 w-4 h-4 accent-ubmg-700 rounded" ${checked ? "checked" : ""}>
+                        <span class="text-sm sm:text-base leading-snug">${optText}</span>
+                    `;
+                    row.querySelector("input").addEventListener("change", (e) => {
+                        let nextArr = Array.isArray(sessionState.answers[q.id]) ? [...sessionState.answers[q.id]] : [];
+                        if (e.target.checked) {
+                            if (!nextArr.includes(idx)) nextArr.push(idx);
+                        } else {
+                            nextArr = nextArr.filter(item => item !== idx);
+                        }
+                        sessionState.answers[q.id] = nextArr;
+                        saveSessionState();
+                        renderActiveQuestion();
+                        renderQuestionGrid();
+                    });
+                    answerArea.appendChild(row);
+                });
+            } else if (q.type === "short_answer") {
+                const val = sessionState.answers[q.id] || "";
+                const box = document.createElement("div");
+                box.className = "space-y-2";
+                box.innerHTML = `
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Jawaban Singkat</label>
+                    <input type="text" id="shortAnswerField" value="${String(val).replace(/"/g, "&quot;")}"
+                           placeholder="Ketik jawaban Anda di sini..."
+                           autocomplete="off"
+                           class="w-full px-4 py-3 text-sm sm:text-base bg-slate-50 border-2 border-slate-300 rounded-2xl focus:outline-none focus:border-ubmg-700 focus:bg-white transition">
+                    <p class="text-xs text-slate-400">Istilah dalam Bahasa Indonesia maupun Bahasa Inggris diterima.</p>
+                `;
+                answerArea.appendChild(box);
+                box.querySelector("#shortAnswerField").addEventListener("input", (e) => {
+                    sessionState.answers[q.id] = e.target.value;
+                    saveSessionState();
+                    renderQuestionGrid();
+                });
+            }
+        }
+
+        function changeQuestion(delta) {
+            const nextIdx = sessionState.currentIndex + delta;
+            if (nextIdx >= 0 && nextIdx < sessionState.questions.length) {
+                sessionState.currentIndex = nextIdx;
+                saveSessionState();
+                renderActiveQuestion();
+                renderQuestionGrid();
+            }
+        }
+
+        function renderQuestionGrid() {
+            const grid = document.getElementById("questionGrid");
+            grid.innerHTML = "";
+            let answeredTotal = 0;
+
+            sessionState.questions.forEach((q, idx) => {
+                const answered = isQuestionAnswered(q);
+                const doubtful = Boolean(sessionState.doubts[q.id]);
+                const isCurrent = idx === sessionState.currentIndex;
+
+                if (answered) answeredTotal++;
+
+                let cls = "bg-slate-200 text-slate-700 border-slate-300 hover:bg-slate-300";
+                if (doubtful) {
+                    cls = "bg-amber-400 text-slate-900 border-amber-500 font-bold";
+                } else if (answered) {
+                    cls = "bg-emerald-500 text-white border-emerald-600 font-bold";
+                }
+                if (isCurrent) {
+                    cls += " ring-2 ring-ubmg-700 ring-offset-1";
+                }
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = idx + 1;
+                btn.className = `h-9 rounded-xl border text-xs transition flex items-center justify-center ${cls}`;
+                btn.addEventListener("click", () => {
+                    sessionState.currentIndex = idx;
+                    saveSessionState();
+                    renderActiveQuestion();
+                    renderQuestionGrid();
+                });
+                grid.appendChild(btn);
+            });
+
+            document.getElementById("navProgressLabel").textContent = `${answeredTotal} / ${sessionState.questions.length} Dijawab`;
+        }
+
+        function startTimer() {
+            clearInterval(timerId);
+            updateTimerLabel();
+            timerId = setInterval(() => {
+                if (!sessionState.active) {
+                    clearInterval(timerId);
+                    return;
+                }
+                sessionState.remainingSeconds -= 1;
+                saveSessionState();
+                updateTimerLabel();
+
+                if (sessionState.remainingSeconds <= 0) {
+                    clearInterval(timerId);
+                    submitExam(true);
+                }
+            }, 1000);
+        }
+
+        function updateTimerLabel() {
+            const sec = Math.max(0, Number(sessionState.remainingSeconds) || 0);
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            document.getElementById("timerText").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+            const pill = document.getElementById("timerPill");
+            if (sec <= 120) {
+                pill.className = "flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-red-50 border border-red-300 text-red-700 font-mono font-extrabold text-sm sm:text-base animate-pulse";
+            } else {
+                pill.className = "flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-ubmg-50 border border-ubmg-200 text-ubmg-800 font-mono font-extrabold text-sm sm:text-base";
+            }
+        }
+
+        function renderViolationBadge() {
+            const pill = document.getElementById("violationCounterPill");
+            const countSpan = document.getElementById("headerViolationCount");
+            countSpan.textContent = sessionState.tabViolations;
+            if (sessionState.tabViolations > 0) {
+                pill.classList.remove("hidden");
+                pill.classList.add("flex");
+            }
+        }
+
+        function handleTabVisibility() {
+            if (document.hidden && sessionState.active) {
+                sessionState.tabViolations += 1;
+                saveSessionState();
+                renderViolationBadge();
+
+                openModal({
+                    title: "Peringatan Pindah Tab / Keluar Layar",
+                    message: "Sistem mendeteksi Anda berpindah tab atau meninggalkan halaman ujian. Jumlah perpindahan tab dicatat dan dikirim bersama hasil ujian.",
+                    statsHtml: `<div>Total Peringatan Tercatat: <strong>${sessionState.tabViolations} kali</strong></div>`,
+                    confirmText: "Kembali ke Ujian",
+                    hideCancel: true
+                });
+            }
+        }
+
+        function confirmSubmitExam() {
+            const total = sessionState.questions.length;
+            const answered = sessionState.questions.filter(isQuestionAnswered).length;
+            const unanswered = total - answered;
+            const doubtfulCount = Object.values(sessionState.doubts).filter(Boolean).length;
+
+            openModal({
+                title: "Konfirmasi Kumpulkan Ujian",
+                message: "Setelah dikumpulkan, jawaban tidak dapat diubah kembali.",
+                statsHtml: `
+                    <div>Soal Terjawab: <strong>${answered} dari ${total}</strong></div>
+                    <div>Belum Dijawab: <strong>${unanswered} soal</strong></div>
+                    <div>Ditandai Ragu-ragu: <strong>${doubtfulCount} soal</strong></div>
+                `,
+                confirmText: "Ya, Kumpulkan Sekarang",
+                cancelText: "Periksa Kembali",
+                onConfirm: () => submitExam(false)
+            });
+        }
+
+        async function submitExam(isTimeout) {
+            clearInterval(timerId);
+            document.removeEventListener("visibilitychange", handleTabVisibility);
+            sessionState.active = false;
+            localStorage.removeItem(LOCAL_STORAGE_SESSION);
+
+            // Catat riwayat submit di localStorage
+            const localSubmitted = JSON.parse(localStorage.getItem(LOCAL_STORAGE_SUBMITTED) || "[]");
+            localSubmitted.push({
+                kelas: sessionState.kelas,
+                namaMahasiswa: sessionState.namaMahasiswa,
+                kodeUjian: sessionState.kodeUjian
+            });
+            localStorage.setItem(LOCAL_STORAGE_SUBMITTED, JSON.stringify(localSubmitted));
+
+            // Hitung nilai berdasarkan urutan ID soal asli pada bank
+            const orderedBank = [...resolveQuestionBank(sessionState.kodeUjian)].sort((a, b) => a.id - b.id);
+            let correctCount = 0;
+            const detailList = [];
+
+            orderedBank.forEach(q => {
+                const ans = sessionState.answers[q.id];
+                const ok = isAnswerCorrect(q, ans);
+                if (ok) correctCount++;
+
+                let formattedAns = "(Kosong)";
+                if (q.type === "single_choice" && ans !== undefined && ans !== null) {
+                    formattedAns = q.options[Number(ans)] || String(ans);
+                } else if (q.type === "checkbox" && Array.isArray(ans) && ans.length > 0) {
+                    formattedAns = ans.map(i => q.options[Number(i)]).join(" | ");
+                } else if (q.type === "short_answer" && typeof ans === "string" && ans.trim() !== "") {
+                    formattedAns = ans.trim();
+                }
+
+                detailList.push({
+                    no: q.id,
+                    tipe: q.type,
+                    jawaban: formattedAns,
+                    status: ok ? "BENAR" : "SALAH"
+                });
+            });
+
+            const totalSoal = orderedBank.length;
+            const skorObjektif = totalSoal > 0 ? Math.round((correctCount / totalSoal) * 100) : 0;
+            const totalAllocatedSec = (Number(sessionState.durasiMenit) || 20) * 60;
+            const usedSec = Math.max(0, totalAllocatedSec - Math.max(0, Number(sessionState.remainingSeconds) || 0));
+            const durasiTeks = `${Math.floor(usedSec / 60)} menit ${usedSec % 60} detik`;
+
+            const payload = {
+                kelas: sessionState.kelas,
+                namaMahasiswa: sessionState.namaMahasiswa,
+                kodeUjian: sessionState.kodeUjian,
+                mataKuliah: sessionState.mataKuliah,
+                judulAsesmen: sessionState.judulAsesmen,
+                skorObjektif: skorObjektif,
+                jumlahBenar: `${correctCount}/${totalSoal}`,
+                jumlahPindahTab: sessionState.tabViolations,
+                durasiPengerjaan: durasiTeks,
+                detailJawaban: JSON.stringify(detailList)
+            };
+
+            let serverStatusText = "Mode Dummy Lokal (Belum dikirim ke GAS)";
+
+            if (GAS_URL && GAS_URL !== "MASUKKAN_URL_WEB_APP_GAS_DI_SINI") {
+                showLoading("Mengirim Hasil Ujian", "Menyimpan data nilai ke Google Spreadsheet...");
+                try {
+                    const res = await fetch(GAS_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify(payload)
+                    });
+                    const resJson = await res.json();
+                    if (resJson.status === "success") {
+                        serverStatusText = "Tersimpan ke Sheet Hasil_Ujian";
+                    } else if (resJson.status === "duplicate") {
+                        serverStatusText = resJson.message || "Data sudah tercatat sebelumnya";
+                    } else {
+                        serverStatusText = resJson.message || "Respons server diterima";
+                    }
+                } catch (err) {
+                    console.error("Gagal POST:", err);
+                    serverStatusText = "Gagal mengirim ke server (harap simpan tangkapan layar ini)";
+                } finally {
+                    hideLoading();
+                }
+            }
+
+            // Tampilkan layar hasil
+            document.getElementById("examView").classList.add("hidden");
+            document.getElementById("examHeaderBar").classList.add("hidden");
+            document.getElementById("examHeaderBar").classList.remove("flex");
+            document.getElementById("resultView").classList.remove("hidden");
+            document.getElementById("resultView").classList.add("flex");
+
+            document.getElementById("resultAsesmenSubtitle").textContent = sessionState.judulAsesmen;
+            document.getElementById("resultScoreValue").textContent = skorObjektif;
+            document.getElementById("resultCorrectDetail").textContent =
+                `Benar ${correctCount} dari ${totalSoal} soal${isTimeout ? " (Dikumpulkan otomatis saat waktu habis)" : ""}`;
+            document.getElementById("resultStudentName").textContent = sessionState.namaMahasiswa;
+            document.getElementById("resultClassName").textContent = sessionState.kelas;
+            document.getElementById("resultCourseName").textContent = `${sessionState.mataKuliah} (${sessionState.kodeUjian})`;
+            document.getElementById("resultDuration").textContent = durasiTeks;
+            document.getElementById("resultViolations").textContent = `${sessionState.tabViolations} kali`;
+            document.getElementById("resultServerStatus").textContent = serverStatusText;
+        }
+
+        // Event listeners utama
+        document.getElementById("classSelect").addEventListener("change", () => {
+            hideLoginAlert();
+            document.getElementById("studentSearchInput").value = "";
+            renderStudentOptions();
+            renderCourseOptions();
+        });
+
+        document.getElementById("studentSearchInput").addEventListener("input", renderStudentOptions);
+        document.getElementById("courseSelect").addEventListener("change", () => {
+            hideLoginAlert();
+            updateCoursePreview();
+        });
+
+        document.getElementById("startExamBtn").addEventListener("click", startExamSession);
+        document.getElementById("refreshDataBtn").addEventListener("click", fetchBackendData);
+        document.getElementById("toggleDoubtBtn").addEventListener("click", () => {
+            const q = sessionState.questions[sessionState.currentIndex];
+            sessionState.doubts[q.id] = !sessionState.doubts[q.id];
+            saveSessionState();
+            renderActiveQuestion();
+            renderQuestionGrid();
+        });
+        document.getElementById("openSubmitModalBtn").addEventListener("click", confirmSubmitExam);
+        document.getElementById("backToLoginBtn").addEventListener("click", () => window.location.reload());
+
+        window.addEventListener("DOMContentLoaded", async () => {
+            await fetchBackendData();
+            restoreSessionState();
+        });
+    </script>
+</body>
+</html>
